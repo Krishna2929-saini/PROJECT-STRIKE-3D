@@ -1,0 +1,70 @@
+/**
+ * Difficulty presets for PROJECT STRIKE 3D.
+ * Directly drives player health, enemy stats, wave composition, boss HP, and pickups.
+ */
+export const DIFFICULTIES = {
+  easy: {
+    id: 'easy',
+    label: 'EASY',
+    subtitle: 'CADET PROTOCOL',
+    playerMaxHealth: 150,
+    pickupHealHealth: 40,
+    pickupHealAmmo: 14,
+    pickupCooldown: 10,
+    enemyDamageMult: 0.6,
+    enemySpeedMult: 0.72,
+    enemyFireRateMult: 1.45,
+    enemyProjSpeedMult: 0.78,
+    enemySpreadMult: 1.45,
+    enemyHealthMult: 0.85,
+    bossHealthMult: 0.8,
+    waveCountOffset: -1,
+    bossEscortCount: 1,
+    extraHardMix: false,
+    scoreMult: 0.85,
+  },
+  normal: {
+    id: 'normal',
+    label: 'NORMAL',
+    subtitle: 'TACTICAL STANDARD',
+    playerMaxHealth: 100,
+    pickupHealHealth: 25,
+    pickupHealAmmo: 10,
+    pickupCooldown: 14,
+    enemyDamageMult: 1.0,
+    enemySpeedMult: 1.0,
+    enemyFireRateMult: 1.0,
+    enemyProjSpeedMult: 1.0,
+    enemySpreadMult: 1.0,
+    enemyHealthMult: 1.0,
+    bossHealthMult: 1.0,
+    waveCountOffset: 0,
+    bossEscortCount: 2,
+    extraHardMix: false,
+    scoreMult: 1.0,
+  },
+  difficult: {
+    id: 'difficult',
+    label: 'DIFFICULT',
+    subtitle: 'APEX NIGHTMARE',
+    playerMaxHealth: 100,
+    pickupHealHealth: 20,
+    pickupHealAmmo: 8,
+    pickupCooldown: 18,
+    enemyDamageMult: 1.45,
+    enemySpeedMult: 1.26,
+    enemyFireRateMult: 0.72,
+    enemyProjSpeedMult: 1.22,
+    enemySpreadMult: 0.68,
+    enemyHealthMult: 1.2,
+    bossHealthMult: 1.5,
+    waveCountOffset: 2,
+    bossEscortCount: 3,
+    extraHardMix: true,
+    scoreMult: 1.5,
+  },
+};
+
+export function getDifficultyConfig(id) {
+  return DIFFICULTIES[id] || DIFFICULTIES.normal;
+}

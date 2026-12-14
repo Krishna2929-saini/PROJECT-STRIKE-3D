@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PROJECT STRIKE 3D — V2.0</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap"
+    rel="stylesheet" />
+</head>
+
+<body>
+  <div id="app">
+    <!-- Three.js WebGL Mount -->
+    <div id="game-container"></div>
+
+    <!-- Damage & Effect Vignettes -->
+    <div id="damage-vignette" class="vignette"></div>
+    <div id="heal-vignette" class="vignette"></div>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hud hidden">
+      <!-- Top Left: Health & Status -->
+      <div class="hud-panel hud-top-left corner-frame">
+        <div class="hud-label">SUIT INTEGRITY</div>
+        <div class="health-row">
+          <span id="health-value" class="hud-number">100</span>
+          <span class="hud-unit">HP</span>
+        </div>
+        <div class="bar-track">
+          <div id="health-bar" class="bar-fill health-fill"></div>
+        </div>
+        <div id="status-badge" class="status-badge">SYSTEMS NOMINAL</div>
+      </div>
+
+      <!-- Top Center: Wave, Difficulty, FPS & Boss Health -->
+      <div class="hud-top-center">
+        <div class="wave-row">
+          <div class="wave-pill">
+            <span>WAVE</span>
+            <strong id="wave-value">1</strong>
+          </div>
+          <div id="difficulty-badge" class="diff-pill diff-normal">NORMAL</div>
+          <div id="fps-counter" class="fps-pill">60 FPS</div>
+        </div>
+        <div id="enemies-remaining" class="enemies-remaining">HOSTILES: 0</div>
+
+        <!-- Boss Health Bar -->
+        <div id="boss-hud" class="boss-hud hidden">
+          <div class="boss-header">
+            <span id="boss-name" class="boss-name">OMEGA-9 TITAN</span>
+            <span id="boss-phase" class="boss-phase">PHASE I</span>
+          </div>
+          <div class="bar-track boss-track">
+            <div id="boss-health-bar" class="bar-fill boss-fill"></div>
+          </div>
+          <div id="boss-hp-text" class="boss-hp-text">700 / 700</div>
+        </div>
+      </div>
+
+      <!-- Top Right: Score & Combat Stats -->
+      <div class="hud-panel hud-top-right corner-frame">
+        <div class="hud-label">COMBAT SCORE</div>
+        <div id="score-value" class="hud-number score-num">0</div>
+        <div class="stat-subrow">
+          <span>KILLS: <strong id="kills-value">0</strong></span>
+          <span>ACC: <strong id="accuracy-value">100%</strong></span>
+        </div>
+      </div>
+
+      <!-- Wave Banner -->
+      <div id="wave-banner" class="wave-banner hidden">
+        <div id="wave-banner-sub" class="wave-banner-sub">INCOMING THREAT</div>
+        <div id="wave-banner-title" class="wave-banner-title">WAVE 1</div>
+      </div>
+
+      <!-- Combat Toast -->
+      <div id="combat-toast" class="combat-toast hidden"></div>
+
+      <!-- Center Crosshair & Hitmarker -->
+      <div id="crosshair" class="crosshair">
+        <span class="ch-line ch-top"></span>
+        <span class="ch-line ch-right"></span>
+        <span class="ch-line ch-bottom"></span>
+        <span class="ch-line ch-left"></span>
+        <span class="ch-dot"></span>
+        <div id="hitmarker" class="hitmarker"></div>
+      </div>
+
+      <!-- Bottom Left: Controls Hint -->
+      <div class="hud-panel hud-bottom-left corner-frame">
+        <div class="controls-mini">
+          <span><kbd>WASD</kbd> Move</span>
+          <span><kbd>SPACE</kbd> Jump</span>
+          <span><kbd>SHIFT</kbd> Sprint</span>
+          <span><kbd>R</kbd> Reload</span>
+          <span><kbd>LMB</kbd> Fire</span>
+          <span><kbd>ESC</kbd> Pause</span>
+        </div>
+      </div>
+
+      <!-- Multiplayer Voice Chat Panel (Mid-Left, non-blocking during pointer lock) -->
+      <div id="voice-panel" class="hud-panel comms-panel voice-panel corner-frame hidden">
+        <div class="comms-header">
+          <div class="comms-title-group">
+            <span class="comms-title">VOICE COMMS</span>
+            <span id="hud-room-code" class="room-tag">------</span>
+          </div>
+          <div class="conn-indicator">
+            <span id="hud-conn-dot" class="conn-dot conn-disconnected"></span>
+            <span id="hud-conn-text">OFFLINE</span>
+          </div>
+        </div>
+        <div class="voice-controls-row">
+          <button id="hud-mic-btn" class="btn-mini" type="button">ENABLE MIC</button>
+          <button id="hud-mute-btn" class="btn-mini" type="button" disabled>MUTE [M]</button>
+          <button id="hud-ptt-btn" class="btn-mini" type="button">PTT [V]: OFF</button>
+        </div>
+        <div id="hud-voice-list" class="voice-list"></div>
+      </div>
+
+      <!-- Multiplayer Collapsible Text Chat Panel (Mid-Right, non-blocking during pointer lock) -->
+      <div id="chat-panel" class="hud-panel comms-panel chat-panel corner-frame hidden">
+        <div class="comms-header">
+          <div class="comms-title-group">
+            <span class="comms-title">ROOM CHAT</span>
+            <span id="chat-unread-badge" class="unread-badge hidden">0</span>
+          </div>
+          <button id="chat-toggle-btn" class="btn-mini" type="button">HIDE [C]</button>
+        </div>
+        <div id="chat-body" class="chat-body">
+          <div id="hud-chat-messages" class="chat-messages"></div>
+          <div id="hud-chat-error" class="chat-error"></div>
+          <div class="chat-input-row">
+            <input id="hud-chat-input" type="text" maxlength="240" placeholder="Press [T] to chat..."
+              autocomplete="off" />
+            <button id="hud-chat-send" class="btn-mini" type="button">SEND</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Right: Weapon & Ammo -->
+      <div class="hud-panel hud-bottom-right corner-frame">
+        <div class="weapon-name">VX-9 PLASMA CARBINE</div>
+        <div class="ammo-row">
+          <span id="ammo-current" class="ammo-current">24</span>
+          <span class="ammo-sep">/</span>
+          <span id="ammo-max" class="ammo-max">24</span>
+        </div>
+        <div class="bar-track ammo-track">
+          <div id="ammo-bar" class="bar-fill ammo-fill"></div>
+        </div>
+        <div id="reload-prompt" class="reload-prompt hidden">RECHARGING CELL...</div>
+      </div>
+    </div>
+
+    <!-- Main Menu Overlay -->
+    <div id="main-menu" class="overlay">
+      <div class="menu-card">
+        <div class="menu-top-bar">
+          <div class="menu-badge">TACTICAL ARENA PROTOCOL // V2.0</div>
+          <div class="best-score-badge">BEST: <strong id="best-score">0</strong></div>
+        </div>
+
+        <h1 class="game-title">PROJECT <span>STRIKE</span> 3D</h1>
+        <p class="game-subtitle">
+          Neutralize autonomous combat droids with the VX-9 Plasma Carbine. Aim for visors &amp; cores for <strong>1.5x
+            CRIT</strong> damage. Survive to Wave 3 to face the <strong>OMEGA-9 TITAN</strong>.
+        </p>
+
+        <div class="intel-strip">
+          <div class="intel-pill"><span>PRIMARY</span><strong>VX-9 CARBINE</strong></div>
+          <div class="intel-pill"><span>BOSS WAVE</span><strong>EVERY 3 WAVES</strong></div>
+          <div class="intel-pill"><span>ARENA</span><strong>CYBER GRID V2</strong></div>
+        </div>
+
+        <div class="controls-grid">
+          <div class="control-item"><kbd>W A S D</kbd><span>Move</span></div>
+          <div class="control-item"><kbd>MOUSE</kbd><span>Aim &amp; Look</span></div>
+          <div class="control-item"><kbd>LEFT CLICK</kbd><span>Fire Plasma</span></div>
+          <div class="control-item"><kbd>SPACE</kbd><span>Jump / Boost</span></div>
+          <div class="control-item"><kbd>SHIFT</kbd><span>Sprint</span></div>
+          <div class="control-item"><kbd>R</kbd><span>Recharge Mag</span></div>
+        </div>
+
+        <div class="menu-diff-row">
+          <span class="menu-diff-label">DIFFICULTY</span>
+          <div class="menu-diff-pills" role="group" aria-label="Difficulty Mode">
+            <button class="diff-chip diff-easy" data-diff-select="easy" type="button">EASY</button>
+            <button class="diff-chip diff-normal active" data-diff-select="normal" type="button">NORMAL</button>
+            <button class="diff-chip diff-difficult" data-diff-select="difficult" type="button">DIFFICULT</button>
+          </div>
+        </div>
+
+        <div class="settings-row">
+          <label class="setting-control">
+            <span>Mouse Sensitivity: <strong id="sens-display">1.0x</strong></span>
+            <input id="sens-slider" type="range" min="0.3" max="2.5" step="0.1" value="1.0" />
+          </label>
+          <div class="setting-buttons">
+            <button id="quality-toggle-btn" class="btn btn-ghost btn-sm" type="button">GFX: HIGH</button>
+            <button id="audio-toggle-btn" class="btn btn-ghost btn-sm" type="button">AUDIO: ON</button>
+          </div>
+        </div>
+
+        <div class="menu-actions">
+          <button id="start-btn" class="btn btn-primary" type="button">SOLO MISSION</button>
+          <button id="mp-lobby-btn" class="btn btn-secondary" type="button">MULTIPLAYER LOBBY</button>
+        </div>
+        <p id="pointer-note" class="pointer-note">
+          Click Deploy to lock cursor and begin combat. Press ESC anytime to pause.
+        </p>
+      </div>
+    </div>
+
+    <!-- Multiplayer Lobby Overlay -->
+    <div id="multiplayer-lobby" class="overlay hidden">
+      <div class="menu-card wide">
+        <div class="menu-top-bar">
+          <div class="menu-badge">SQUAD NETWORK // SOCKET.IO + WEBRTC</div>
+          <div id="mp-conn-status" class="conn-pill conn-disconnected">OFFLINE</div>
+        </div>
+        <h2 class="overlay-title">MULTIPLAYER LOBBY</h2>
+
+        <div id="mp-feedback" class="mp-feedback">Create a private room or enter a room code to join your squad.</div>
+
+        <!-- Room Setup (Before Joining/Creating) -->
+        <div id="mp-setup-section" class="mp-setup">
+          <div class="mp-field-row">
+            <label class="mp-field">
+              <span>CALLSIGN</span>
+              <input id="mp-name-input" type="text" maxlength="18" placeholder="STRIKER-01" />
+            </label>
+          </div>
+
+          <div class="mp-actions-split">
+            <div class="mp-box">
+              <h3>CREATE PRIVATE ROOM</h3>
+              <p>Generate a private 6-character code for your squad.</p>
+              <button id="mp-create-btn" class="btn btn-primary" type="button">CREATE ROOM</button>
+            </div>
+            <div class="mp-box">
+              <h3>JOIN BY ROOM CODE</h3>
+              <div class="mp-join-row">
+                <input id="mp-code-input" type="text" maxlength="8" placeholder="ROOM CODE" />
+                <button id="mp-join-btn" class="btn btn-secondary" type="button">JOIN</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Room View (Roster, Voice & Room Chat) -->
+        <div id="mp-room-section" class="mp-room hidden">
+          <div class="mp-room-banner">
+            <div>
+              <span class="mp-room-label">PRIVATE ROOM CODE</span>
+              <strong id="mp-room-code" class="mp-room-code">------</strong>
+            </div>
+            <div class="mp-room-btns">
+              <button id="mp-copy-code-btn" class="btn btn-ghost btn-sm" type="button">COPY CODE</button>
+              <button id="mp-leave-btn" class="btn btn-ghost btn-sm" type="button">LEAVE ROOM</button>
+            </div>
+          </div>
+
+          <div class="mp-room-grid">
+            <!-- Voice & Squad Roster -->
+            <div class="mp-subpanel">
+              <div class="mp-subpanel-head">
+                <span>SQUAD &amp; VOICE CHAT</span>
+                <div class="voice-controls-row">
+                  <button id="mp-lobby-mic-btn" class="btn-mini" type="button">ENABLE MIC</button>
+                  <button id="mp-lobby-mute-btn" class="btn-mini" type="button" disabled>MUTE [M]</button>
+                  <button id="mp-lobby-ptt-btn" class="btn-mini" type="button">PTT [V]: OFF</button>
+                </div>
+              </div>
+              <div id="mp-lobby-roster" class="voice-list lobby-voice-list"></div>
+            </div>
+
+            <!-- Room Text Chat -->
+            <div class="mp-subpanel">
+              <div class="mp-subpanel-head">
+                <span>ROOM TEXT CHAT</span>
+                <span class="chat-hint">MAX 240 CHARS</span>
+              </div>
+              <div id="mp-lobby-chat-list" class="chat-messages lobby-chat-list"></div>
+              <div class="chat-input-row">
+                <input id="mp-lobby-chat-input" type="text" maxlength="240" placeholder="Message your squad..."
+                  autocomplete="off" />
+                <button id="mp-lobby-chat-send" class="btn-mini" type="button">SEND</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="mp-launch-row">
+            <button id="mp-launch-btn" class="btn btn-primary" type="button">LAUNCH MULTIPLAYER</button>
+            <span id="mp-wait-host-note" class="pointer-note hidden">Waiting for room host to launch the match...</span>
+          </div>
+        </div>
+
+        <div class="menu-actions" style="margin-top: 14px;">
+          <button id="mp-back-btn" class="btn btn-ghost" type="button">BACK TO MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Difficulty Selection Screen -->
+    <div id="difficulty-menu" class="overlay hidden">
+      <div class="menu-card wide">
+        <div class="menu-badge">MISSION BRIEFING // COMBAT PARAMETERS</div>
+        <h2 class="overlay-title">SELECT DIFFICULTY</h2>
+        <p class="game-subtitle">
+          Choose your tactical threat level before deploying to the arena.
+        </p>
+
+        <div class="difficulty-grid">
+          <button class="diff-card diff-easy" data-diff-card="easy" type="button">
+            <div class="diff-card-header">
+              <span class="diff-tag">CADET PROTOCOL</span>
+              <h3>EASY</h3>
+            </div>
+            <ul class="diff-stats">
+              <li><strong>150 HP</strong> Suit Integrity</li>
+              <li><strong>-40%</strong> Enemy Damage</li>
+              <li><strong>Slower</strong> Enemy Movement &amp; Fire</li>
+              <li><strong>+40 HP</strong> Rapid Repair Pads</li>
+            </ul>
+          </button>
+
+          <button class="diff-card diff-normal active" data-diff-card="normal" type="button">
+            <div class="diff-card-header">
+              <span class="diff-tag">TACTICAL STANDARD</span>
+              <h3>NORMAL</h3>
+            </div>
+            <ul class="diff-stats">
+              <li><strong>100 HP</strong> Suit Integrity</li>
+              <li><strong>100%</strong> Balanced Damage</li>
+              <li><strong>Standard</strong> AI Speed &amp; Reflex</li>
+              <li><strong>1.0x</strong> Wave &amp; Boss Scaling</li>
+            </ul>
+          </button>
+
+          <button class="diff-card diff-difficult" data-diff-card="difficult" type="button">
+            <div class="diff-card-header">
+              <span class="diff-tag">APEX NIGHTMARE</span>
+              <h3>DIFFICULT</h3>
+            </div>
+            <ul class="diff-stats">
+              <li><strong>100 HP</strong> Suit Integrity</li>
+              <li><strong>+45%</strong> Enemy Damage</li>
+              <li><strong>Faster</strong> Aggressive AI &amp; Salvos</li>
+              <li><strong>+50% HP</strong> Boss &amp; Elite Waves</li>
+            </ul>
+          </button>
+        </div>
+
+        <div class="menu-actions">
+          <button id="diff-back-btn" class="btn btn-ghost" type="button">BACK</button>
+          <button id="launch-mission-btn" class="btn btn-primary" type="button">LAUNCH MISSION</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pause-menu" class="overlay hidden">
+      <div class="menu-card compact">
+        <div class="menu-badge">SIMULATION PAUSED</div>
+        <h2 class="overlay-title">SYSTEM STANDBY</h2>
+        <div class="menu-diff-row">
+          <span class="menu-diff-label">DIFFICULTY</span>
+          <div class="menu-diff-pills" role="group" aria-label="Difficulty Mode">
+            <button class="diff-chip diff-easy" data-diff-select="easy" type="button">EASY</button>
+            <button class="diff-chip diff-normal active" data-diff-select="normal" type="button">NORMAL</button>
+            <button class="diff-chip diff-difficult" data-diff-select="difficult" type="button">DIFFICULT</button>
+          </div>
+        </div>
+
+        <div class="settings-row">
+          <label class="setting-control">
+            <span>Mouse Sensitivity: <strong id="pause-sens-display">1.0x</strong></span>
+            <input id="pause-sens-slider" type="range" min="0.3" max="2.5" step="0.1" value="1.0" />
+          </label>
+          <div class="setting-buttons">
+            <button id="pause-quality-btn" class="btn btn-ghost btn-sm" type="button">GFX: HIGH</button>
+            <button id="pause-audio-btn" class="btn btn-ghost btn-sm" type="button">AUDIO: ON</button>
+          </div>
+        </div>
+        <div class="menu-actions stack">
+          <button id="resume-btn" class="btn btn-primary" type="button">RESUME COMBAT</button>
+          <button id="pause-restart-btn" class="btn btn-secondary" type="button">RESTART MISSION</button>
+          <button id="pause-menu-btn" class="btn btn-ghost" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-menu" class="overlay hidden">
+      <div class="menu-card compact danger">
+        <div class="menu-badge danger-badge">CRITICAL FAILURE</div>
+        <h2 class="overlay-title">SUIT OFFLINE</h2>
+        <p class="game-subtitle">Combat telemetry recorded — Mode: <strong id="final-difficulty">NORMAL</strong></p>
+
+        <div class="summary-grid">
+          <div class="summary-stat">
+            <span>FINAL SCORE</span>
+            <strong id="final-score">0</strong>
+          </div>
+          <div class="summary-stat">
+            <span>WAVE REACHED</span>
+            <strong id="final-wave">1</strong>
+          </div>
+          <div class="summary-stat">
+            <span>ROBOTS DESTROYED</span>
+            <strong id="final-kills">0</strong>
+          </div>
+          <div class="summary-stat">
+            <span>ACCURACY</span>
+            <strong id="final-accuracy">0%</strong>
+          </div>
+        </div>
+
+        <div class="menu-actions stack">
+          <button id="restart-btn" class="btn btn-primary" type="button">RESTART MISSION</button>
+          <button id="gameover-menu-btn" class="btn btn-ghost" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+
+</html>
